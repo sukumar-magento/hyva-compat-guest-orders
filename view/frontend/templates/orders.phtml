@@ -1,0 +1,134 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_GuestOrders::orders.phtml
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Mage2Expert\GuestOrders\Block\OrderList;
+
+/** @var OrderList $block */
+/** @var Escaper $escaper */
+
+$orders = $block->getOrders();
+$mergeable = $orders ? $block->getMergeableCount() : 0;
+?>
+<div class="m2e-guest-orders m2e-guest-orders-list">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 px-4 py-3 bg-gray-100 rounded">
+        <span>
+            <?= $escaper->escapeHtml(__('Showing orders for')) ?>
+            <strong class="break-all"><?= $escaper->escapeHtml($block->getVerifiedEmail()) ?></strong>
+            <span class="text-gray-600">
+                (<?= $escaper->escapeHtml(__('session ends in %1 min', $block->getMinutesLeft())) ?>)
+            </span>
+        </span>
+        <form method="post" action="<?= $escaper->escapeUrl($block->getActionUrl('logout')) ?>">
+            <?= $block->getBlockHtml('formkey') ?>
+            <button type="submit" class="underline text-primary">
+                <?= $escaper->escapeHtml(__('End Session')) ?>
+            </button>
+        </form>
+    </div>
+
+    <?php if ($orders && $orders->getSize()): ?>
+        <?php if ($mergeable > 1): ?>
+            <div class="message info flex flex-wrap items-center justify-between gap-2 mb-4">
+                <span>
+                    <?= $escaper->escapeHtml($block->isLoggedIn()
+                        ? __('Add your guest orders to your account so you can find them under My Orders.')
+                        : __('Have an account? Add your guest orders to it so you can find them under My Orders.')) ?>
+                </span>
+                <form method="post" action="<?= $escaper->escapeUrl($block->getActionUrl('merge')) ?>">
+                    <?= $block->getBlockHtml('formkey') ?>
+                    <input type="hidden" name="all" value="1"/>
+                    <button type="submit" class="btn btn-secondary">
+                        <?= $escaper->escapeHtml(__('Add All Guest Orders to My Account')) ?>
+                    </button>
+                </form>
+            </div>
+        <?php endif; ?>
+        <div class="card overflow-x-auto">
+            <table class="w-full text-left" id="m2e-guest-orders-table">
+                <caption class="sr-only"><?= $escaper->escapeHtml(__('Orders')) ?></caption>
+                <thead class="hidden md:table-header-group text-sm text-gray-700 border-b border-gray-300">
+                <tr>
+                    <th scope="col" class="p-2"><?= $escaper->escapeHtml(__('Order #')) ?></th>
+                    <th scope="col" class="p-2"><?= $escaper->escapeHtml(__('Date')) ?></th>
+                    <th scope="col" class="p-2"><?= $escaper->escapeHtml(__('Ship To')) ?></th>
+                    <th scope="col" class="p-2"><?= $escaper->escapeHtml(__('Order Total')) ?></th>
+                    <th scope="col" class="p-2"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                    <th scope="col" class="p-2"><?= $escaper->escapeHtml(__('Action')) ?></th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($orders as $order): ?>
+                    <?php $token = $block->getToken($order); ?>
+                    <tr class="block md:table-row py-2 md:py-0 border-b border-gray-200 last:border-b-0 even:bg-gray-50">
+                        <td class="flex md:table-cell justify-between gap-4 px-2 py-1 md:p-2">
+                            <span class="md:hidden font-semibold"><?= $escaper->escapeHtml(__('Order #')) ?></span>
+                            <?= $escaper->escapeHtml($order->getRealOrderId()) ?>
+                        </td>
+                        <td class="flex md:table-cell justify-between gap-4 px-2 py-1 md:p-2">
+                            <span class="md:hidden font-semibold"><?= $escaper->escapeHtml(__('Date')) ?></span>
+                            <?= $escaper->escapeHtml($block->formatDate($order->getCreatedAt())) ?>
+                        </td>
+                        <td class="flex md:table-cell justify-between gap-4 px-2 py-1 md:p-2">
+                            <span class="md:hidden font-semibold"><?= $escaper->escapeHtml(__('Ship To')) ?></span>
+                            <?= $escaper->escapeHtml($block->getShipTo($order)) ?>
+                        </td>
+                        <td class="flex md:table-cell justify-between gap-4 px-2 py-1 md:p-2">
+                            <span class="md:hidden font-semibold"><?= $escaper->escapeHtml(__('Order Total')) ?></span>
+                            <?= /* @noEscape */ $block->formatTotal($order) ?>
+                        </td>
+                        <td class="flex md:table-cell justify-between gap-4 px-2 py-1 md:p-2">
+                            <span class="md:hidden font-semibold"><?= $escaper->escapeHtml(__('Status')) ?></span>
+                            <?= $escaper->escapeHtml($order->getStatusLabel()) ?>
+                        </td>
+                        <td class="block md:table-cell px-2 py-1 md:p-2">
+                            <div class="flex flex-wrap gap-x-4 gap-y-1">
+                                <a href="<?= $escaper->escapeUrl($block->getViewUrl($order)) ?>" class="underline">
+                                    <?= $escaper->escapeHtml(__('View Order')) ?>
+                                </a>
+                                <?php if ($block->canReorderOrder($order)): ?>
+                                    <form method="post" id="m2e-guest-reorder-<?= (int)$order->getEntityId() ?>"
+                                          action="<?= $escaper->escapeUrl($block->getActionUrl('reorder')) ?>">
+                                        <?= $block->getBlockHtml('formkey') ?>
+                                        <input type="hidden" name="token" value="<?= $escaper->escapeHtmlAttr($token) ?>"/>
+                                        <input type="hidden" name="as_guest" value="1"/>
+                                        <button type="submit" class="underline text-primary"
+                                            <?php if ($block->needsLoginChoice($order)): ?>
+                                                data-m2e-reorder-choice
+                                                data-login-url="<?= $escaper->escapeUrl($block->getLoginUrl()) ?>"
+                                            <?php endif; ?>>
+                                            <?= $escaper->escapeHtml(__('Reorder')) ?>
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
+                                <?php if ($block->canMerge($order)): ?>
+                                    <form method="post" action="<?= $escaper->escapeUrl($block->getActionUrl('merge')) ?>">
+                                        <?= $block->getBlockHtml('formkey') ?>
+                                        <input type="hidden" name="token" value="<?= $escaper->escapeHtmlAttr($token) ?>"/>
+                                        <input type="hidden" name="from_list" value="1"/>
+                                        <button type="submit" class="underline text-primary">
+                                            <?= $escaper->escapeHtml(__('Add to My Account')) ?>
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if ($pager = $block->getPagerHtml()): ?>
+            <div class="mt-4"><?= /* @noEscape */ $pager ?></div>
+        <?php endif; ?>
+    <?php else: ?>
+        <div class="message info empty">
+            <span><?= $escaper->escapeHtml(__('No orders were found for this email address.')) ?></span>
+        </div>
+    <?php endif; ?>
+</div>

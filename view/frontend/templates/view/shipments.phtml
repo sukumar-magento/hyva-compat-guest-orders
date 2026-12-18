@@ -1,0 +1,63 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_GuestOrders::view/shipments.phtml (after Hyvä's
+ * Magento_Sales::order/shipment/items.phtml, without the print link: printing needs a customer login)
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Shipping\Block\Items;
+use Magento\Shipping\Helper\Data as ShippingHelper;
+
+// phpcs:disable Magento2.Templates.ThisInTemplate.FoundHelper
+
+/** @var Items $block */
+/** @var Escaper $escaper */
+
+$order = $block->getOrder();
+/** @var ShippingHelper $shippingHelper */
+$shippingHelper = $this->helper(ShippingHelper::class);
+?>
+<div class="order-details-items shipments card p-4">
+    <?php foreach ($order->getShipmentsCollection() as $shipment): ?>
+        <?php $tracks = $shipment->getTracksCollection(); ?>
+        <div class="mb-6 last:mb-0">
+            <div class="order-title text-center md:text-left font-semibold mb-2">
+                <?= $escaper->escapeHtml(__('Shipment #')) ?><?= $escaper->escapeHtml($shipment->getIncrementId()) ?>
+                <?php if ($tracks->count()): ?>
+                    <a href="<?= $escaper->escapeUrl($shippingHelper->getTrackingPopupUrlBySalesModel($shipment)) ?>"
+                       target="_blank" rel="noopener"
+                       class="inline-block ml-2 pl-2 border-l text-sm font-normal underline">
+                        <?= $escaper->escapeHtml(__('Track Shipment')) ?>
+                    </a>
+                <?php endif; ?>
+            </div>
+            <?php if ($tracks->count()): ?>
+                <div class="my-2" id="my-tracking-table-<?= (int)$shipment->getId() ?>">
+                    <p><?= $escaper->escapeHtml(__('Tracking Number(s):')) ?></p>
+                    <div class="tracking-content">
+                        <?php $numbers = []; ?>
+                        <?php foreach ($tracks as $track): ?>
+                            <?php $numbers[] = $escaper->escapeHtml(trim($track->getTitle() . ' ' . $track->getNumber())); ?>
+                        <?php endforeach; ?>
+                        <?= /* @noEscape */ implode(', ', $numbers) ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+            <div class="order-items shipment">
+                <div class="hidden lg:grid grid-cols-3 text-sm">
+                    <div class="p-2 col-span-2"><?= $escaper->escapeHtml(__('Product Name')) ?></div>
+                    <div class="p-2"><?= $escaper->escapeHtml(__('Qty')) ?></div>
+                </div>
+                <?php foreach ($shipment->getAllItems() as $item): ?>
+                    <?php if (!$item->getOrderItem()->getParentItem()): ?>
+                        <?= $block->getItemHtml($item) ?>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </div>
+            <?= $block->getCommentsHtml($shipment) ?>
+        </div>
+    <?php endforeach; ?>
+</div>

@@ -1,0 +1,70 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Plain JavaScript version of Mage2Expert_GuestOrders/js/reorder-choice (Luma modal): a reorder of an order
+ * placed with a customer account offers "Log In" or "Continue as Guest".
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\ViewModel\HyvaCsp;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var HyvaCsp $hyvaCsp */
+?>
+<dialog id="m2e-guest-orders-choice" class="w-full max-w-md p-0 rounded-lg shadow-xl backdrop:bg-black/50"
+        aria-labelledby="m2e-guest-orders-choice-title">
+    <div class="p-6">
+        <div class="flex items-start justify-between gap-4 mb-4">
+            <h2 id="m2e-guest-orders-choice-title" class="text-xl font-semibold">
+                <?= $escaper->escapeHtml(__('Reorder')) ?>
+            </h2>
+            <button type="button" data-role="close" class="text-2xl leading-none"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">&times;</button>
+        </div>
+        <p class="mb-6">
+            <?= $escaper->escapeHtml(__('This order was placed with a customer account. Log in to add the items to the cart of your account, or continue as a guest.')) ?>
+        </p>
+        <div class="flex flex-wrap gap-2 justify-end">
+            <a href="#" data-role="login" class="btn btn-primary"><?= $escaper->escapeHtml(__('Log In')) ?></a>
+            <button type="button" data-role="guest" class="btn btn-secondary">
+                <?= $escaper->escapeHtml(__('Continue as Guest')) ?>
+            </button>
+        </div>
+    </div>
+</dialog>
+<script>
+    (() => {
+        const dialog = document.getElementById('m2e-guest-orders-choice');
+        if (!dialog || typeof dialog.showModal !== 'function') {
+            return;
+        }
+        let form = null;
+        document.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-m2e-reorder-choice]');
+            if (!button) {
+                return;
+            }
+            event.preventDefault();
+            form = button.form;
+            dialog.querySelector('[data-role="login"]').href = button.dataset.loginUrl;
+            dialog.showModal();
+        });
+        dialog.querySelector('[data-role="close"]').addEventListener('click', () => dialog.close());
+        dialog.querySelector('[data-role="guest"]').addEventListener('click', () => {
+            dialog.close();
+            if (form) {
+                form.submit();
+            }
+        });
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) {
+                dialog.close();
+            }
+        });
+    })();
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

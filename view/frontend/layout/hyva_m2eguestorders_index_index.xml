@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <!-- Luma styles; this module styles the pages with Tailwind classes -->
+        <remove src="Mage2Expert_GuestOrders::css/guest-orders.css"/>
+    </head>
+    <body>
+        <referenceBlock name="m2e.guestorders.lookup">
+            <arguments>
+                <argument name="viewModelRecaptcha" xsi:type="object">Hyva\Theme\ViewModel\ReCaptcha</argument>
+            </arguments>
+        </referenceBlock>
+        <referenceBlock name="m2e.guestorders.captcha" template="Mage2Expert_HyvaCompatGuestOrders::captcha.phtml"/>
+        <!-- Luma reCAPTCHA (Knockout jsLayout); Hyvä's ReCaptcha view model renders it instead -->
+        <referenceBlock name="m2e.guestorders.recaptcha" remove="true"/>
+    </body>
+</page>

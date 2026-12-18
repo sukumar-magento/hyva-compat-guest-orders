@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- Hyvä has no top.links / header.links / footer_links: the link goes into the header customer menu -->
+        <referenceBlock name="m2e.guestorders.top.link" remove="true"/>
+        <referenceBlock name="m2e.guestorders.header.link" remove="true"/>
+        <referenceBlock name="header.customer.logged.out.links">
+            <block class="Mage2Expert\GuestOrders\Block\Link" name="m2e.guestorders.hyva.header.link"
+                   template="Mage2Expert_HyvaCompatGuestOrders::link.phtml">
+                <arguments>
+                    <argument name="position" xsi:type="string">top</argument>
+                    <argument name="sort_order" xsi:type="number">30</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

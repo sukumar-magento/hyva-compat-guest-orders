@@ -1,0 +1,56 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_GuestOrders::view/invoices.phtml (after Hyvä's Magento_Sales::order/invoice/items.phtml,
+ * without the print link: printing needs a customer login)
+ */
+declare(strict_types=1);
+
+use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
+use Magento\Framework\Escaper;
+use Magento\Sales\Block\Order\Invoice\Items;
+
+/** @var Items $block */
+/** @var Escaper $escaper */
+
+$order = $block->getOrder();
+?>
+<div class="order-details-items invoice card p-4">
+    <?php foreach ($order->getInvoiceCollection() as $invoice): ?>
+        <div class="mb-6 last:mb-0">
+            <div class="order-title text-center md:text-left font-semibold mb-2">
+                <?= $escaper->escapeHtml(__('Invoice #')) ?><?= $escaper->escapeHtml($invoice->getIncrementId()) ?>
+            </div>
+            <?= $block->getInvoiceCommentsHtml($invoice) ?>
+            <div class="order-items invoice">
+                <div class="hidden lg:grid grid-cols-5 text-sm">
+                    <div class="p-2 col-span-2"><?= $escaper->escapeHtml(__('Product Name')) ?></div>
+                    <div class="p-2"><?= $escaper->escapeHtml(__('Price')) ?></div>
+                    <div class="p-2"><?= $escaper->escapeHtml(__('Qty Invoiced')) ?></div>
+                    <div class="p-2 text-right"><?= $escaper->escapeHtml(__('Subtotal')) ?></div>
+                </div>
+                <?php foreach ($invoice->getAllItems() as $item): ?>
+                    <?php
+                    $parentItem = $item->getOrderItem()->getParentItem();
+                    if ($parentItem && $parentItem->getData('product_type') === Configurable::TYPE_CODE) {
+                        continue;
+                    }
+                    ?>
+                    <div class="<?= $parentItem
+                        ? 'child-item ml-2 px-4 mb-2 border-l-4 border-gray-300 text-sm'
+                        : 'parent-item mb-2' ?>">
+                        <?= $block->getItemHtml($item) ?>
+                    </div>
+                <?php endforeach; ?>
+                <div class="flex justify-end border-t border-gray-300">
+                    <div class="lg:w-1/3">
+                        <div class="grid grid-cols-2 text-right p-2 gap-2">
+                            <?= $block->getInvoiceTotalsHtml($invoice) ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <?php endforeach; ?>
+</div>

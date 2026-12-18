@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <!-- Luma styles; this module styles the pages with Tailwind classes -->
+        <remove src="Mage2Expert_GuestOrders::css/guest-orders.css"/>
+    </head>
+    <body>
+        <!-- Date, status and actions go into the header row printed by view/tabs.phtml -->
+        <move element="order.date" destination="m2e.guestorders.view.tabs"/>
+        <move element="order.status" destination="m2e.guestorders.view.tabs"/>
+        <move element="m2e.guestorders.view.actions" destination="m2e.guestorders.view.tabs"/>
+        <referenceContainer name="order.actions.container" remove="true"/>
+
+        <!-- Order information (addresses, methods) in a card at the end -->
+        <referenceContainer name="content">
+            <block class="Magento\Framework\View\Element\Template" name="m2e.guestorders.hyva.info"
+                   template="Mage2Expert_HyvaCompatGuestOrders::view/info.phtml" after="-"/>
+        </referenceContainer>
+        <move element="sales.order.info" destination="m2e.guestorders.hyva.info"/>
+        <referenceContainer name="before.body.end">
+            <block class="Magento\Framework\View\Element\Template" name="m2e.guestorders.hyva.reorder.choice"
+                   template="Mage2Expert_HyvaCompatGuestOrders::reorder-choice.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,18 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Items Ordered tab on Hyvä (Hyvä's Magento_Sales::order/view.phtml would print the whole order page again)
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Sales\Block\Order\View;
+
+/** @var View $block */
+/** @var Escaper $escaper */
+?>
+<div class="order-details-items ordered card p-4">
+    <p class="text-lg mb-2"><?= $escaper->escapeHtml(__('Items Ordered')) ?></p>
+    <?= $block->getChildHtml('order_items') ?>
+</div>

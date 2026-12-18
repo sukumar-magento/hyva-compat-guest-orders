@@ -1,0 +1,179 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_GuestOrders::lookup.phtml (no RequireJS: native form validation,
+ * plain JavaScript resend timer, Hyvä reCAPTCHA view model)
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\ViewModel\HyvaCsp;
+use Hyva\Theme\ViewModel\ReCaptcha;
+use Magento\Framework\Escaper;
+use Mage2Expert\GuestOrders\Block\Lookup;
+use Mage2Expert\GuestOrders\Controller\Index\Send;
+use Mage2Expert\GuestOrders\Model\Config;
+
+/** @var Lookup $block */
+/** @var Escaper $escaper */
+/** @var HyvaCsp $hyvaCsp */
+
+$config = $block->getConfig();
+$length = $config->getCodeLength();
+$formId = 'm2e_guest_orders';
+$captchaType = $block->getCaptchaType();
+/** @var ReCaptcha|null $recaptcha */
+$recaptcha = $captchaType === Config::CAPTCHA_RECAPTCHA ? $block->getData('viewModelRecaptcha') : null;
+?>
+<div class="m2e-guest-orders">
+    <?php if (!$block->isCodeStep()): ?>
+        <?php if ($intro = $config->getIntro()): ?>
+            <div class="mb-6 max-w-2xl prose">
+                <?= /* @noEscape */ $escaper->escapeHtml($intro, ['a', 'b', 'strong', 'em', 'i', 'br', 'p', 'span']) ?>
+            </div>
+        <?php endif; ?>
+        <div class="card max-w-xl">
+            <form class="form" id="m2e-guest-orders-email-form" method="post"
+                  action="<?= $escaper->escapeUrl($block->getActionUrl('send')) ?>"
+                  <?php if ($recaptcha): ?>x-data="initM2eGuestOrdersForm" @submit.prevent="submitForm"<?php endif; ?>>
+                <?= $block->getBlockHtml('formkey') ?>
+                <fieldset class="fieldset">
+                    <legend class="text-xl font-medium mb-4">
+                        <?= $escaper->escapeHtml(__('Enter Your Email')) ?>
+                    </legend>
+                    <div class="field field-reserved required">
+                        <label class="label" for="m2e-guest-orders-email">
+                            <span><?= $escaper->escapeHtml(__('Email Address')) ?></span>
+                        </label>
+                        <div class="control">
+                            <input type="email" name="email" id="m2e-guest-orders-email" class="form-input w-full"
+                                   autocomplete="email" maxlength="255" autofocus required
+                                   aria-describedby="m2e-guest-orders-email-note"/>
+                        </div>
+                        <p class="text-sm text-gray-600 mt-1" id="m2e-guest-orders-email-note">
+                            <?= $escaper->escapeHtml(__('Use the email address you placed your orders with.')) ?>
+                        </p>
+                    </div>
+                    <div class="sr-only" aria-hidden="true">
+                        <label for="m2e-guest-orders-hp"><?= $escaper->escapeHtml(__('Leave this field empty')) ?></label>
+                        <input type="text" name="<?= /* @noEscape */ Send::HONEYPOT_FIELD ?>" id="m2e-guest-orders-hp"
+                               value="" tabindex="-1" autocomplete="off"/>
+                    </div>
+                    <?php if ($captchaType === Config::CAPTCHA_MAGENTO): ?>
+                        <?= $block->getChildHtml('captcha') ?>
+                    <?php elseif ($recaptcha): ?>
+                        <?= $recaptcha->getInputHtml($formId) ?>
+                    <?php endif; ?>
+                </fieldset>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">
+                        <?= $escaper->escapeHtml(__('Send Verification Code')) ?>
+                    </button>
+                </div>
+                <?php if ($recaptcha): ?>
+                    <div class="mt-4"><?= $recaptcha->getLegalNoticeHtml($formId) ?></div>
+                <?php endif; ?>
+            </form>
+        </div>
+        <?php if ($recaptcha): ?>
+            <script>
+                function initM2eGuestOrdersForm() {
+                    return {
+                        errors: 0,
+                        hasCaptchaToken: 0,
+                        submitForm() {
+                            // do not rename $form, the variable is the expected name in the recaptcha output
+                            const $form = document.querySelector('#m2e-guest-orders-email-form');
+                            <?= $recaptcha->getValidationJsHtml($formId) ?>
+                            if (this.errors === 0 && $form.reportValidity()) {
+                                $form.submit();
+                            }
+                        }
+                    };
+                }
+                window.addEventListener('alpine:init', () => Alpine.data('initM2eGuestOrdersForm', initM2eGuestOrdersForm), {once: true});
+            </script>
+            <?php $hyvaCsp->registerInlineScript() ?>
+        <?php endif; ?>
+    <?php else: ?>
+        <div class="card max-w-xl">
+            <form class="form" id="m2e-guest-orders-code-form" method="post"
+                  action="<?= $escaper->escapeUrl($block->getActionUrl('verify')) ?>">
+                <?= $block->getBlockHtml('formkey') ?>
+                <fieldset class="fieldset">
+                    <legend class="text-xl font-medium mb-4">
+                        <?= $escaper->escapeHtml(__('Enter Verification Code')) ?>
+                    </legend>
+                    <p class="mb-4">
+                        <?= $escaper->escapeHtml(__('We sent a %1-digit code to', $length)) ?>
+                        <strong class="break-all"><?= $escaper->escapeHtml($block->getPendingEmail()) ?></strong>.
+                        <?= $escaper->escapeHtml(__('It is valid for %1 minutes.', $config->getCodeLifetimeMinutes())) ?>
+                    </p>
+                    <div class="field field-reserved required">
+                        <label class="label" for="m2e-guest-orders-code">
+                            <span><?= $escaper->escapeHtml(__('Verification Code')) ?></span>
+                        </label>
+                        <div class="control">
+                            <input type="text" name="code" id="m2e-guest-orders-code"
+                                   class="form-input w-56 text-center text-2xl tracking-[0.4em]"
+                                   inputmode="numeric" pattern="[0-9]{<?= (int)$length ?>}"
+                                   autocomplete="one-time-code" autofocus required
+                                   minlength="<?= (int)$length ?>" maxlength="<?= (int)$length ?>"
+                                   title="<?= $escaper->escapeHtmlAttr(__('Enter the %1-digit code.', $length)) ?>"/>
+                        </div>
+                    </div>
+                </fieldset>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">
+                        <?= $escaper->escapeHtml(__('Verify & View Orders')) ?>
+                    </button>
+                </div>
+            </form>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-2 mt-6 pt-4 border-t border-gray-200">
+                <form method="post" action="<?= $escaper->escapeUrl($block->getActionUrl('resend')) ?>"
+                      id="m2e-guest-orders-resend" data-wait="<?= (int)$block->getResendWait() ?>">
+                    <?= $block->getBlockHtml('formkey') ?>
+                    <button type="submit" class="underline text-primary disabled:text-gray-500 disabled:no-underline">
+                        <span><?= $escaper->escapeHtml(__('Resend Code')) ?></span>
+                        <span data-role="timer" class="ml-1"></span>
+                    </button>
+                </form>
+                <a class="underline" href="<?= $escaper->escapeUrl($block->getActionUrl('change')) ?>">
+                    <?= $escaper->escapeHtml(__('Use a different email')) ?>
+                </a>
+            </div>
+        </div>
+        <script>
+            (() => {
+                // Port of Mage2Expert_GuestOrders/js/resend: count down until another code may be sent
+                const form = document.getElementById('m2e-guest-orders-resend');
+                if (!form) {
+                    return;
+                }
+                const button = form.querySelector('button');
+                const timer = form.querySelector('[data-role="timer"]');
+                const template = <?= /* @noEscape */ json_encode((string)__('(available in %1s)'), JSON_HEX_TAG) ?>;
+                let left = parseInt(form.dataset.wait, 10) || 0;
+                let interval = null;
+                const render = () => {
+                    if (left > 0) {
+                        button.disabled = true;
+                        timer.textContent = template.replace('%1', left);
+                    } else {
+                        button.disabled = false;
+                        timer.textContent = '';
+                        clearInterval(interval);
+                    }
+                };
+                render();
+                if (left > 0) {
+                    interval = setInterval(() => {
+                        left--;
+                        render();
+                    }, 1000);
+                }
+            })();
+        </script>
+        <?php $hyvaCsp->registerInlineScript() ?>
+    <?php endif; ?>
+</div>

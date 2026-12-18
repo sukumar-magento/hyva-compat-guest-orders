@@ -1,0 +1,23 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Order information (addresses, shipping and payment method) card on Hyvä
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+
+$info = $block->getChildHtml();
+if (trim($info) === '') {
+    return;
+}
+?>
+<div class="card p-4 mt-4">
+    <p class="text-lg mb-2"><?= $escaper->escapeHtml(__('Order Information')) ?></p>
+    <?= /* @noEscape */ $info ?>
+</div>

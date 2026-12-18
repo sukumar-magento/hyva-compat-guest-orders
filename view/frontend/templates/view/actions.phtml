@@ -1,0 +1,45 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Hyvä version of Mage2Expert_GuestOrders::view/actions.phtml
+ */
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Mage2Expert\GuestOrders\Block\Order\View;
+
+/** @var View $block */
+/** @var Escaper $escaper */
+
+$order = $block->getOrder();
+if (!$order) {
+    return;
+}
+?>
+<div class="flex flex-wrap gap-2 m2e-guest-orders-actions">
+    <?php if ($block->canReorder()): ?>
+        <form method="post" id="m2e-guest-reorder-form"
+              action="<?= $escaper->escapeUrl($block->getActionUrl('reorder')) ?>">
+            <?= $block->getBlockHtml('formkey') ?>
+            <input type="hidden" name="token" value="<?= $escaper->escapeHtmlAttr($block->getToken()) ?>"/>
+            <input type="hidden" name="as_guest" value="1"/>
+            <button type="submit" class="btn btn-primary"
+                <?php if ($block->needsLoginChoice()): ?>
+                    data-m2e-reorder-choice
+                    data-login-url="<?= $escaper->escapeUrl($block->getLoginUrl()) ?>"
+                <?php endif; ?>>
+                <?= $escaper->escapeHtml(__('Reorder')) ?>
+            </button>
+        </form>
+    <?php endif; ?>
+    <?php if ($block->canMerge()): ?>
+        <form method="post" action="<?= $escaper->escapeUrl($block->getActionUrl('merge')) ?>">
+            <?= $block->getBlockHtml('formkey') ?>
+            <input type="hidden" name="token" value="<?= $escaper->escapeHtmlAttr($block->getToken()) ?>"/>
+            <button type="submit" class="btn btn-secondary">
+                <?= $escaper->escapeHtml(__('Add to My Account')) ?>
+            </button>
+        </form>
+    <?php endif; ?>
+</div>

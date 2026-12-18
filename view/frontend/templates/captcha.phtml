@@ -1,0 +1,70 @@
+<?php
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ *
+ * Magento CAPTCHA for the Guest Orders form on Hyvä (Luma's Magento_Captcha::default.phtml needs RequireJS)
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\ViewModel\HyvaCsp;
+use Magento\Framework\Escaper;
+use Mage2Expert\GuestOrders\Block\Captcha;
+
+/** @var Captcha $block */
+/** @var Escaper $escaper */
+/** @var HyvaCsp $hyvaCsp */
+
+$captcha = $block->getCaptchaModel();
+$formId = (string)$block->getFormId();
+$inputId = 'captcha_' . $formId;
+?>
+<div class="field field-reserved required mt-2" id="m2e-guest-orders-captcha">
+    <label class="label" for="<?= $escaper->escapeHtmlAttr($inputId) ?>">
+        <span><?= $escaper->escapeHtml(__('Please type the letters and numbers below')) ?></span>
+    </label>
+    <div class="control">
+        <input type="text" name="captcha[<?= $escaper->escapeHtmlAttr($formId) ?>]"
+               id="<?= $escaper->escapeHtmlAttr($inputId) ?>" class="form-input" required
+               autocomplete="off" autocapitalize="off" spellcheck="false"/>
+        <div class="flex items-center gap-4 mt-2">
+            <img src="<?= $escaper->escapeUrl($captcha->getImgSrc()) ?>" alt="<?= $escaper->escapeHtmlAttr(__('CAPTCHA')) ?>"
+                 width="<?= (int)$block->getImgWidth() ?>" height="<?= (int)$block->getImgHeight() ?>"
+                 data-role="captcha-image" class="border border-gray-300"/>
+            <button type="button" class="btn btn-secondary text-sm" data-role="captcha-reload"
+                    data-url="<?= $escaper->escapeUrl($block->getRefreshUrl()) ?>"
+                    data-form-id="<?= $escaper->escapeHtmlAttr($formId) ?>">
+                <?= $escaper->escapeHtml(__('Reload captcha')) ?>
+            </button>
+        </div>
+        <?php if ($captcha->isCaseSensitive()): ?>
+            <p class="text-sm text-gray-600 mt-1"><?= $escaper->escapeHtml(__('Attention: Captcha is case sensitive.')) ?></p>
+        <?php endif; ?>
+    </div>
+</div>
+<script>
+    (() => {
+        const field = document.getElementById('m2e-guest-orders-captcha');
+        const button = field && field.querySelector('[data-role="captcha-reload"]');
+        if (!button) {
+            return;
+        }
+        button.addEventListener('click', () => {
+            button.disabled = true;
+            fetch(button.dataset.url, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+                body: JSON.stringify({formId: button.dataset.formId})
+            })
+                .then((response) => response.json())
+                .then((data) => {
+                    if (data && data.imgSrc) {
+                        field.querySelector('[data-role="captcha-image"]').src = data.imgSrc;
+                    }
+                })
+                .finally(() => {
+                    button.disabled = false;
+                });
+        });
+    })();
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

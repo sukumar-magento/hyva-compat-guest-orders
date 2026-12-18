@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage2Expert. All rights reserved.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <!-- Luma styles; this module styles the pages with Tailwind classes -->
+        <remove src="Mage2Expert_GuestOrders::css/guest-orders.css"/>
+    </head>
+    <body>
+        <referenceContainer name="before.body.end">
+            <block class="Magento\Framework\View\Element\Template" name="m2e.guestorders.hyva.reorder.choice"
+                   template="Mage2Expert_HyvaCompatGuestOrders::reorder-choice.phtml"/>
+        </referenceContainer>
+    </body>
+</page>
